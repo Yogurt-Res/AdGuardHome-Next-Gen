@@ -28,5 +28,13 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          OLD="$(git rev-parse HEAD)"
           git merge --no-edit FETCH_HEAD
+          if [ "$(git rev-parse HEAD)" != "$OLD" ]; then
+            # Actions 的 GITHUB_TOKEN（GitHub App）无 workflows 权限，推送含
+            # workflow 文件变更必被拒（2026-12-05 上游合入官方 workflow 改动实锤）。
+            # 同步只带源码与历史，.github/workflows 冻结为 fork 现状。
+            git checkout "$OLD" -- .github/workflows
+            git commit --amend -m "Merge upstream/master 同步源码 [skip ci]"
+          fi
           git push origin HEAD:master
